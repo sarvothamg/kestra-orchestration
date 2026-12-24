@@ -1,0 +1,7 @@
+{
+  "gates": {
+    "inventory_valid": true,
+    "network_ready": true,
+    "approval_recorded": false
+  }
+}
