@@ -1,0 +1,29 @@
+name: Live Kestra Lab
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run disposable local Kestra server and four gate scenarios
+        shell: bash
+        run: |
+          set -euo pipefail
+          password="LabA1$(openssl rand -hex 20)"
+          echo "::add-mask::$password"
+          export KESTRA_LAB_PASSWORD="$password"
+          export KESTRA_CONFIGURATION="$(printf 'kestra:\n  server:\n    basic-auth:\n      username: lab@example.com\n      password: "%s"\n' "$password")"
+          trap 'docker logs --tail 50 kestra-lab 2>/dev/null || true; docker rm -f kestra-lab 2>/dev/null || true' EXIT
+          docker pull kestra/kestra:latest
+          docker image inspect --format '{{index .RepoDigests 0}}' kestra/kestra:latest
+          docker run -d --name kestra-lab -p 127.0.0.1:8080:8080 --env KESTRA_CONFIGURATION kestra/kestra:latest server local
+          python kestra/live_smoke.py
