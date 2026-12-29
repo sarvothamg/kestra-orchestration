@@ -17,8 +17,12 @@ def request(path, data=None, content_type=None, timeout=20):
     if content_type:
         headers["Content-Type"] = content_type
     req = urllib.request.Request(BASE + path, data=data, headers=headers)
-    with OPENER.open(req, timeout=timeout) as response:
-        return json.load(response)
+    try:
+        with OPENER.open(req, timeout=timeout) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as exc:
+        detail = exc.read(4096).decode(errors='replace')
+        raise RuntimeError(f'Kestra {exc.code} for {path}: {detail}') from exc
 
 def execute(values):
     boundary = uuid.uuid4().hex
